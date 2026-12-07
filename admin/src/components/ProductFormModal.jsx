@@ -81,9 +81,10 @@ export default function ProductFormModal({ isOpen, initialProduct, onClose, onSa
     setError('');
     try {
       const isEdit = Boolean(initialProduct?._id);
+      const apiBase = import.meta.env.VITE_API_URL || '';
       const url = isEdit
-        ? `/api/admin/products/${initialProduct._id}`
-        : '/api/admin/products';
+        ? `${apiBase}/api/admin/products/${initialProduct._id}`
+        : `${apiBase}/api/admin/products`;
       const method = isEdit ? 'PUT' : 'POST';
 
       const res = await fetch(url, {

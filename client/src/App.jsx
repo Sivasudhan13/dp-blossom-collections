@@ -61,7 +61,8 @@ export default function App() {
   useEffect(() => {
     async function loadProducts() {
       try {
-        const res = await fetch('/api/products');
+        const apiBase = import.meta.env.VITE_API_URL || '';
+        const res = await fetch(`${apiBase}/api/products`);
         const data = await res.json();
         if (data.products?.length) {
           setProducts(data.products);

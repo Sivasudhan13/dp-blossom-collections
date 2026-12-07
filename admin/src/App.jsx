@@ -18,6 +18,8 @@ import {
 import LoginGate from './components/LoginGate';
 import ProductFormModal from './components/ProductFormModal';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'products', label: 'Products', icon: Gem },
@@ -62,10 +64,10 @@ export default function App() {
         Authorization: `Bearer ${localStorage.getItem('dp_admin_token') || ''}`,
       };
       const [sRes, pRes, oRes, cRes] = await Promise.all([
-        fetch('/api/admin/stats', { headers }),
-        fetch('/api/admin/products', { headers }),
-        fetch('/api/admin/orders', { headers }),
-        fetch('/api/admin/consultations', { headers }),
+        fetch(`${API_BASE}/api/admin/stats`, { headers }),
+        fetch(`${API_BASE}/api/admin/products`, { headers }),
+        fetch(`${API_BASE}/api/admin/orders`, { headers }),
+        fetch(`${API_BASE}/api/admin/consultations`, { headers }),
       ]);
       if (sRes.status === 401) {
         handleLogout();
@@ -94,7 +96,7 @@ export default function App() {
 
   const handleDeleteProduct = async (id) => {
     if (!window.confirm('Remove this creation from the catalog?')) return;
-    await fetch(`/api/admin/products/${id}`, {
+    await fetch(`${API_BASE}/api/admin/products/${id}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -102,7 +104,7 @@ export default function App() {
   };
 
   const handleOrderStatus = async (id, status) => {
-    await fetch(`/api/admin/orders/${id}/status`, {
+    await fetch(`${API_BASE}/api/admin/orders/${id}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ status }),
@@ -111,7 +113,7 @@ export default function App() {
   };
 
   const handleConsultStatus = async (id, status) => {
-    await fetch(`/api/admin/consultations/${id}/status`, {
+    await fetch(`${API_BASE}/api/admin/consultations/${id}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ status }),
@@ -170,7 +172,7 @@ export default function App() {
 
         <div className="hidden lg:flex flex-col gap-2 pt-6 border-t border-white/10">
           <a
-            href={import.meta.env.VITE_CLIENT_URL || '/'}
+            href="https://dp-blossom-collections.vercel.app/"
             target="_blank"
             rel="noreferrer"
             className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-[#E6C67A] transition-colors"
