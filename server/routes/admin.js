@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import Consultation from '../models/Consultation.js';
+import { seedProducts } from '../data/seedProducts.js';
 
 const router = express.Router();
 
@@ -108,6 +109,11 @@ router.get('/stats', async (req, res) => {
 // Products CRUD
 router.get('/products', async (req, res) => {
   try {
+    if (!isDbConnected()) {
+      return res.json({
+        products: seedProducts.map((p, i) => ({ _id: `mem-${i + 1}`, ...p })),
+      });
+    }
     const products = await Product.find().sort({ createdAt: -1 }).lean();
     res.json({ products });
   } catch (err) {
@@ -214,6 +220,7 @@ router.delete('/products/:id', async (req, res) => {
 // Orders Management
 router.get('/orders', async (req, res) => {
   try {
+    if (!isDbConnected()) return res.json({ orders: [] });
     const orders = await Order.find().sort({ createdAt: -1 }).lean();
     res.json({ orders });
   } catch (err) {
@@ -239,6 +246,7 @@ router.patch('/orders/:id/status', async (req, res) => {
 // Consultations Management
 router.get('/consultations', async (req, res) => {
   try {
+    if (!isDbConnected()) return res.json({ consultations: [] });
     const consultations = await Consultation.find().sort({ createdAt: -1 }).lean();
     res.json({ consultations });
   } catch (err) {

@@ -12,12 +12,21 @@ export default function LoginGate({ onLogin }) {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/login', {
+      const apiBase = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiBase}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(
+          `Server returned non-JSON response (HTTP ${res.status}). Ensure backend is running.`
+        );
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Invalid passcode');
       }
