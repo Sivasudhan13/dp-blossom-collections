@@ -4,7 +4,11 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import Consultation from '../models/Consultation.js';
-import { seedProducts } from '../data/seedProducts.js';
+import {
+  memoryProducts,
+  memoryOrders,
+  memoryConsultations,
+} from '../data/memoryStore.js';
 
 const router = express.Router();
 
@@ -12,7 +16,6 @@ const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'dpblossom2026';
 const ADMIN_SECRET = process.env.ADMIN_SECRET || 'dp-blossom-atelier-secret-key-2026';
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
-// Lightweight HMAC-SHA256 token signing & verification (no extra dependency needed)
 function signToken(payload) {
   const data = Buffer.from(
     JSON.stringify({ ...payload, exp: Date.now() + 1000 * 60 * 60 * 24 })
@@ -66,19 +69,27 @@ router.post('/login', (req, res) => {
   return res.status(401).json({ success: false, message: 'Invalid atelier passcode.' });
 });
 
-// Protect all routes below
 router.use(requireAdmin);
 
 // Dashboard Overview Stats
 router.get('/stats', async (req, res) => {
   try {
     if (!isDbConnected()) {
+      const totalRevenue = memoryOrders.reduce(
+        (sum, o) => sum + (o.totalAmount || 0),
+        0
+      );
+      const pendingConsultations = memoryConsultations.filter(
+        (c) => c.status === 'Pending' || !c.status
+      ).length;
       return res.json({
-        totalRevenue: 0,
-        totalOrders: 0,
-        totalProducts: 5,
-        pendingConsultations: 0,
-        recentOrders: [],
+        totalRevenue,
+        totalOrders: memoryOrders.length,
+        totalProducts: memoryProducts.length,
+        totalConsultations: memoryConsultations.length,
+        pendingConsultations,
+        recentOrders: [...memoryOrders].reverse().slice(0, 5),
+        source: 'in-memory',
       });
     }
 
@@ -100,6 +111,7 @@ router.get('/stats', async (req, res) => {
       totalConsultations: consultations.length,
       pendingConsultations,
       recentOrders: orders.slice(0, 5),
+      source: 'mongodb',
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to load stats', error: err.message });
@@ -110,12 +122,10 @@ router.get('/stats', async (req, res) => {
 router.get('/products', async (req, res) => {
   try {
     if (!isDbConnected()) {
-      return res.json({
-        products: seedProducts.map((p, i) => ({ _id: `mem-${i + 1}`, ...p })),
-      });
+      return res.json({ products: [...memoryProducts].reverse(), source: 'in-memory' });
     }
     const products = await Product.find().sort({ createdAt: -1 }).lean();
-    res.json({ products });
+    res.json({ products, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to load products', error: err.message });
   }
@@ -154,7 +164,13 @@ router.post('/products', async (req, res) => {
         '-' +
         Date.now().toString().slice(-4);
 
-    const product = await Product.create({
+    const parsedMaterials = Array.isArray(materials)
+      ? materials
+      : typeof materials === 'string' && materials.trim()
+      ? materials.split(',').map((m) => m.trim())
+      : [];
+
+    const payload = {
       name,
       slug,
       subtitle: subtitle || '',
@@ -163,20 +179,27 @@ router.post('/products', async (req, res) => {
       originalPrice: originalPrice ? Number(originalPrice) : undefined,
       description,
       craftStory: craftStory || '',
-      materials: Array.isArray(materials)
-        ? materials
-        : typeof materials === 'string' && materials.trim()
-        ? materials.split(',').map((m) => m.trim())
-        : [],
+      materials: parsedMaterials,
       dimensions: dimensions || '',
       image,
       gallery: [image],
       badge: badge || '',
       inStock: inStock !== undefined ? Boolean(inStock) : true,
       featured: Boolean(featured),
-    });
+    };
 
-    res.status(201).json({ product });
+    if (!isDbConnected()) {
+      const created = {
+        _id: `mem-${Date.now()}`,
+        ...payload,
+        createdAt: new Date().toISOString(),
+      };
+      memoryProducts.push(created);
+      return res.status(201).json({ product: created, source: 'in-memory' });
+    }
+
+    const product = await Product.create(payload);
+    res.status(201).json({ product, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to create product', error: err.message });
   }
@@ -196,12 +219,19 @@ router.put('/products/:id', async (req, res) => {
         .filter(Boolean);
     }
 
+    if (!isDbConnected()) {
+      const idx = memoryProducts.findIndex((p) => p._id === req.params.id);
+      if (idx === -1) return res.status(404).json({ message: 'Product not found' });
+      memoryProducts[idx] = { ...memoryProducts[idx], ...updates };
+      return res.json({ product: memoryProducts[idx], source: 'in-memory' });
+    }
+
     const product = await Product.findByIdAndUpdate(req.params.id, updates, {
       new: true,
     }).lean();
 
     if (!product) return res.status(404).json({ message: 'Product not found' });
-    res.json({ product });
+    res.json({ product, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to update product', error: err.message });
   }
@@ -209,9 +239,16 @@ router.put('/products/:id', async (req, res) => {
 
 router.delete('/products/:id', async (req, res) => {
   try {
+    if (!isDbConnected()) {
+      const idx = memoryProducts.findIndex((p) => p._id === req.params.id);
+      if (idx === -1) return res.status(404).json({ message: 'Product not found' });
+      memoryProducts.splice(idx, 1);
+      return res.json({ success: true, id: req.params.id, source: 'in-memory' });
+    }
+
     const deleted = await Product.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ message: 'Product not found' });
-    res.json({ success: true, id: req.params.id });
+    res.json({ success: true, id: req.params.id, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to delete product', error: err.message });
   }
@@ -220,9 +257,11 @@ router.delete('/products/:id', async (req, res) => {
 // Orders Management
 router.get('/orders', async (req, res) => {
   try {
-    if (!isDbConnected()) return res.json({ orders: [] });
+    if (!isDbConnected()) {
+      return res.json({ orders: [...memoryOrders].reverse(), source: 'in-memory' });
+    }
     const orders = await Order.find().sort({ createdAt: -1 }).lean();
-    res.json({ orders });
+    res.json({ orders, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch orders', error: err.message });
   }
@@ -231,13 +270,20 @@ router.get('/orders', async (req, res) => {
 router.patch('/orders/:id/status', async (req, res) => {
   try {
     const { status } = req.body;
+    if (!isDbConnected()) {
+      const idx = memoryOrders.findIndex((o) => o._id === req.params.id);
+      if (idx === -1) return res.status(404).json({ message: 'Order not found' });
+      memoryOrders[idx] = { ...memoryOrders[idx], status };
+      return res.json({ order: memoryOrders[idx], source: 'in-memory' });
+    }
+
     const order = await Order.findByIdAndUpdate(
       req.params.id,
       { status },
       { new: true }
     ).lean();
     if (!order) return res.status(404).json({ message: 'Order not found' });
-    res.json({ order });
+    res.json({ order, source: 'mongodb' });
   } catch (err) {
     res.status(500).json({ message: 'Failed to update order status', error: err.message });
   }
@@ -246,9 +292,14 @@ router.patch('/orders/:id/status', async (req, res) => {
 // Consultations Management
 router.get('/consultations', async (req, res) => {
   try {
-    if (!isDbConnected()) return res.json({ consultations: [] });
+    if (!isDbConnected()) {
+      return res.json({
+        consultations: [...memoryConsultations].reverse(),
+        source: 'in-memory',
+      });
+    }
     const consultations = await Consultation.find().sort({ createdAt: -1 }).lean();
-    res.json({ consultations });
+    res.json({ consultations, source: 'mongodb' });
   } catch (err) {
     res
       .status(500)
@@ -259,6 +310,13 @@ router.get('/consultations', async (req, res) => {
 router.patch('/consultations/:id/status', async (req, res) => {
   try {
     const { status } = req.body;
+    if (!isDbConnected()) {
+      const idx = memoryConsultations.findIndex((c) => c._id === req.params.id);
+      if (idx === -1) return res.status(404).json({ message: 'Consultation not found' });
+      memoryConsultations[idx] = { ...memoryConsultations[idx], status };
+      return res.json({ consultation: memoryConsultations[idx], source: 'in-memory' });
+    }
+
     const consultation = await Consultation.findByIdAndUpdate(
       req.params.id,
       { status },
@@ -267,7 +325,7 @@ router.patch('/consultations/:id/status', async (req, res) => {
     if (!consultation) {
       return res.status(404).json({ message: 'Consultation not found' });
     }
-    res.json({ consultation });
+    res.json({ consultation, source: 'mongodb' });
   } catch (err) {
     res
       .status(500)

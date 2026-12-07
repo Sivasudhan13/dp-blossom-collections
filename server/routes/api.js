@@ -3,17 +3,13 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import Consultation from '../models/Consultation.js';
-import { seedProducts } from '../data/seedProducts.js';
+import {
+  memoryProducts,
+  memoryOrders,
+  memoryConsultations,
+} from '../data/memoryStore.js';
 
 const router = express.Router();
-
-// In-memory fallback store if MongoDB is offline
-const memoryOrders = [];
-const memoryConsultations = [];
-const memoryProducts = seedProducts.map((p, idx) => ({
-  _id: `mem-${idx + 1}`,
-  ...p,
-}));
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
 

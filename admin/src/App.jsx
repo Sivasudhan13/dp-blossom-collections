@@ -95,28 +95,43 @@ export default function App() {
 
   const handleDeleteProduct = async (id) => {
     if (!window.confirm('Remove this creation from the catalog?')) return;
-    await fetch(`${API_BASE}/api/admin/products/${id}`, {
+    const res = await fetch(`${API_BASE}/api/admin/products/${id}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
+    if (!res.ok) {
+      const err = await parseJsonSafe(res).catch(() => ({}));
+      alert(err.message || 'Failed to delete product');
+      return;
+    }
     fetchAll();
   };
 
   const handleOrderStatus = async (id, status) => {
-    await fetch(`${API_BASE}/api/admin/orders/${id}/status`, {
+    const res = await fetch(`${API_BASE}/api/admin/orders/${id}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ status }),
     });
+    if (!res.ok) {
+      const err = await parseJsonSafe(res).catch(() => ({}));
+      alert(err.message || 'Failed to update order status');
+      return;
+    }
     fetchAll();
   };
 
   const handleConsultStatus = async (id, status) => {
-    await fetch(`${API_BASE}/api/admin/consultations/${id}/status`, {
+    const res = await fetch(`${API_BASE}/api/admin/consultations/${id}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ status }),
     });
+    if (!res.ok) {
+      const err = await parseJsonSafe(res).catch(() => ({}));
+      alert(err.message || 'Failed to update consultation status');
+      return;
+    }
     fetchAll();
   };
 
@@ -200,7 +215,9 @@ export default function App() {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.25em] text-[#E6C67A]">
               <Sparkles className="w-3 h-3" />
-              MongoDB Live Sync
+              {stats.source === 'in-memory'
+                ? 'In-Memory Mode (Set MONGODB_URI on Render for persistent DB)'
+                : 'MongoDB Atlas Live Sync'}
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl capitalize mt-1">
               {activeTab}
@@ -399,7 +416,12 @@ export default function App() {
               exit={{ opacity: 0, y: -8 }}
               className="space-y-4"
             >
-              {orders.map((o) => (
+              {orders.length === 0 ? (
+                <div className="p-10 rounded-3xl bg-[#1B1512] border border-[#C99E48]/25 text-center text-sm text-[#FAF7F2]/60">
+                  No orders found yet. Orders placed on the storefront will appear here.
+                </div>
+              ) : (
+                orders.map((o) => (
                 <div
                   key={o._id}
                   className="p-6 rounded-3xl bg-[#1B1512] border border-[#C99E48]/25 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -450,7 +472,8 @@ export default function App() {
                     </select>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </motion.div>
           )}
 
