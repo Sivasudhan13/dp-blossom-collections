@@ -17,8 +17,7 @@ import {
 } from 'lucide-react';
 import LoginGate from './components/LoginGate';
 import ProductFormModal from './components/ProductFormModal';
-
-const API_BASE = import.meta.env.VITE_API_URL || '';
+import { API_BASE, parseJsonSafe } from './config';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -74,10 +73,10 @@ export default function App() {
         return;
       }
       const [sData, pData, oData, cData] = await Promise.all([
-        sRes.json(),
-        pRes.json(),
-        oRes.json(),
-        cRes.json(),
+        parseJsonSafe(sRes),
+        parseJsonSafe(pRes),
+        parseJsonSafe(oRes),
+        parseJsonSafe(cRes),
       ]);
       setStats(sData);
       setProducts(pData.products || []);

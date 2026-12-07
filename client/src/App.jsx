@@ -14,6 +14,7 @@ import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import Footer from './components/Footer';
 import { fallbackProducts } from './data/fallbackProducts';
+import { API_BASE } from './config';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -61,8 +62,7 @@ export default function App() {
   useEffect(() => {
     async function loadProducts() {
       try {
-        const apiBase = import.meta.env.VITE_API_URL || '';
-        const res = await fetch(`${apiBase}/api/products`);
+        const res = await fetch(`${API_BASE}/api/products`);
         const data = await res.json();
         if (data.products?.length) {
           setProducts(data.products);

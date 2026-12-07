@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, Sparkles, ArrowRight } from 'lucide-react';
+import { API_BASE, parseJsonSafe } from '../config';
 
 export default function LoginGate({ onLogin }) {
   const [passcode, setPasscode] = useState('');
@@ -12,21 +13,12 @@ export default function LoginGate({ onLogin }) {
     setLoading(true);
     setError('');
     try {
-      const apiBase = import.meta.env.VITE_API_URL || '';
-      const res = await fetch(`${apiBase}/api/admin/login`, {
+      const res = await fetch(`${API_BASE}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode }),
       });
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(
-          `Server returned non-JSON response (HTTP ${res.status}). Ensure backend is running.`
-        );
-      }
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Invalid passcode');
       }

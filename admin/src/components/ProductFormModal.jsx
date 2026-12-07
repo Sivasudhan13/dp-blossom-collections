@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save } from 'lucide-react';
+import { API_BASE, parseJsonSafe } from '../config';
 
 const PRESET_IMAGES = [
   { label: 'Peacock Jhumka', path: '/images/products/peacock-kemp-jhumka.jpeg' },
@@ -81,10 +82,9 @@ export default function ProductFormModal({ isOpen, initialProduct, onClose, onSa
     setError('');
     try {
       const isEdit = Boolean(initialProduct?._id);
-      const apiBase = import.meta.env.VITE_API_URL || '';
       const url = isEdit
-        ? `${apiBase}/api/admin/products/${initialProduct._id}`
-        : `${apiBase}/api/admin/products`;
+        ? `${API_BASE}/api/admin/products/${initialProduct._id}`
+        : `${API_BASE}/api/admin/products`;
       const method = isEdit ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
@@ -95,7 +95,7 @@ export default function ProductFormModal({ isOpen, initialProduct, onClose, onSa
         },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data.message || 'Save failed');
       onSaved(data.product, isEdit);
       onClose();

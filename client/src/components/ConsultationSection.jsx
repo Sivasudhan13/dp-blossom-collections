@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, CheckCircle2, Send } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function ConsultationSection() {
   const [form, setForm] = useState({
@@ -20,8 +21,7 @@ export default function ConsultationSection() {
     setSubmitting(true);
     setError('');
     try {
-      const apiBase = import.meta.env.VITE_API_URL || '';
-      const res = await fetch(`${apiBase}/api/consultations`, {
+      const res = await fetch(`${API_BASE}/api/consultations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
