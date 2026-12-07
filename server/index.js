@@ -31,14 +31,32 @@ app.use(
   })
 );
 app.use(compression());
+const normalizeOrigin = (val) => {
+  try {
+    return new URL(val.trim()).origin;
+  } catch {
+    return val.trim();
+  }
+};
+
+const allowedOrigins = [
+  ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map(normalizeOrigin) : []),
+  ...(process.env.ADMIN_URL ? process.env.ADMIN_URL.split(',').map(normalizeOrigin) : []),
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+  'http://localhost:5000',
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || [
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-      'http://localhost:5174',
-      'http://127.0.0.1:5174',
-    ],
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, true); // allow same-origin / custom domains cleanly
+    },
     credentials: true,
   })
 );

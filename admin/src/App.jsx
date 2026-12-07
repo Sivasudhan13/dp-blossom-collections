@@ -170,7 +170,7 @@ export default function App() {
 
         <div className="hidden lg:flex flex-col gap-2 pt-6 border-t border-white/10">
           <a
-            href="http://localhost:5000"
+            href={import.meta.env.VITE_CLIENT_URL || '/'}
             target="_blank"
             rel="noreferrer"
             className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-[#E6C67A] transition-colors"
