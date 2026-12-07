@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-ivory: #FAF7F2;
+  --color-sand: #F2EAE0;
+  --color-espresso: #161210;
+  --color-gold: #C99E48;
+  --color-gold-light: #E6C67A;
+  --color-ruby: #8B1E32;
+  --color-emerald: #1B4D3E;
+}
+
+@layer base {
+  html {
+    scroll-behavior: auto;
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #1A1512;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF7F2;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #C99E48, #8B1E32);
+  border-radius: 9999px;
+}
+
+/* Gold shimmer text utility */
+.text-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #9A7228 0%,
+    #C99E48 25%,
+    #F3DCA2 50%,
+    #C99E48 75%,
+    #9A7228 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerFlow 5s linear infinite;
+}
+
+@keyframes shimmerFlow {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+/* Infinite marquee */
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Specular sheen sweep on hover */
+.sheen-card {
+  position: relative;
+  overflow: hidden;
+}
+.sheen-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 248, 230, 0.35) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 10;
+}
+.sheen-card:hover::after {
+  transform: translateX(120%);
+}

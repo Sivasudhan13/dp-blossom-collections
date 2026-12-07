@@ -1,0 +1,17 @@
+{
+  "name": "dp-blossom-collections",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DP Blossom Collections - Handcrafted South Indian Bridal & Temple Floral Hair Jewelry (MERN Stack)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install && npm --prefix admin install",
+    "dev:server": "node server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "seed": "node server/seed.js",
+    "build": "npm --prefix client run build",
+    "build:admin": "npm --prefix admin run build",
+    "build:all": "npm --prefix client run build && npm --prefix admin run build",
+    "start": "node server/index.js"
+  }
+}
